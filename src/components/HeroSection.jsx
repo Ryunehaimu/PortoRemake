@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { personalInfo } from '../data/portfolioData';
-import RobotScene from './3d/RobotScene';
 import PodDialogHUD from './3d/PodDialogHUD';
-import { MapPin, ArrowRight, FileText, Send, Sparkles, ShieldCheck, Terminal, Award } from 'lucide-react';
+import { MapPin, ArrowRight, Send, Terminal, Crosshair } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
-export default function HeroSection({ onNavigate, onPodSpeak, podMessage }) {
+export default function HeroSection({ onNavigate, onPodSpeak, podMessage, modelType = 'rocky_glb' }) {
   const [roleIndex, setRoleIndex] = useState(0);
   const [displayedRole, setDisplayedRole] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -34,10 +33,10 @@ export default function HeroSection({ onNavigate, onPodSpeak, podMessage }) {
   }, [displayedRole, isDeleting, roleIndex]);
 
   return (
-    <section id="hero" className="relative min-h-screen pt-28 pb-16 flex items-center bg-grid-pattern">
-      {/* Background radial ambient glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-yorha-accent/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 left-10 w-72 h-72 bg-yorha-gold/5 rounded-full blur-3xl pointer-events-none" />
+    <section id="hero" className="relative min-h-screen pt-28 pb-20 flex items-center bg-grid-pattern overflow-hidden">
+      {/* Background ambient lighting */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[650px] h-[650px] bg-yorha-accent/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 left-10 w-80 h-80 bg-yorha-gold/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -138,16 +137,56 @@ export default function HeroSection({ onNavigate, onPodSpeak, podMessage }) {
 
           </div>
 
-          {/* RIGHT COLUMN: 3D Robot Viewport & Pod Dialog HUD */}
-          <div className="lg:col-span-6 space-y-4">
-            {/* 3D Canvas Stage */}
-            <RobotScene onPodSpeak={onPodSpeak} currentReport={podMessage} />
+          {/* RIGHT COLUMN: 3D Companion Docking Frame (Box in Hero) & Pod Dialog HUD */}
+          <div className="lg:col-span-6 space-y-5 relative">
+            
+            {/* The Tech Showcase Box where the 3D model is docked at the top */}
+            <div
+              id="hero-3d-dock"
+              className="relative w-full h-[420px] lg:h-[480px] rounded-3xl border border-yorha-border/80 bg-yorha-card/40 backdrop-blur-md flex flex-col justify-between p-6 overflow-hidden shadow-2xl yorha-corner"
+            >
+              
+              {/* Corner Cyber Accents */}
+              <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-yorha-accent" />
+              <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-yorha-accent" />
+              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-yorha-accent" />
+              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-yorha-accent" />
+
+              {/* Holographic Target Rings */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-60 h-60 border border-dashed border-yorha-accent/25 rounded-full animate-spin pointer-events-none opacity-40" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-44 border border-yorha-gold/30 rounded-full animate-pulse pointer-events-none opacity-35" />
+
+              {/* Docking Header Badge */}
+              <div className="flex items-center justify-between z-10">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yorha-surface/90 border border-yorha-border shadow-sm">
+                  <span className="w-2 h-2 rounded-full bg-yorha-accent animate-ping" />
+                  <span className="font-mono text-xs font-bold text-yorha-accent tracking-wider uppercase">
+                    3D COMPANION DOCK
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs font-mono text-gray-400">
+                  <Crosshair className="w-4 h-4 text-yorha-gold animate-spin" />
+                  <span>STANDBY MODE</span>
+                </div>
+              </div>
+
+              {/* Scroll Callout Hint */}
+              <div className="z-10 text-center">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-yorha-bg/95 border border-yorha-border text-xs font-mono text-yorha-accent tracking-wider shadow-lg animate-pulse">
+                  ⚡ Scroll down to launch 3D companion out of the box
+                </span>
+              </div>
+            </div>
 
             {/* Pod Dialog HUD */}
-            <PodDialogHUD
-              message={podMessage}
-              onTriggerPrompt={(text) => onPodSpeak(text)}
-            />
+            <div className="pointer-events-auto">
+              <PodDialogHUD
+                message={podMessage}
+                modelType={modelType}
+                onTriggerPrompt={(text) => onPodSpeak(text)}
+              />
+            </div>
+
           </div>
 
         </div>

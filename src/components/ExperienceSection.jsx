@@ -17,15 +17,16 @@ export default function ExperienceSection({ onPodSpeak }) {
       if (data && data.length > 0) {
         setExperiencesList(data);
       }
-    } catch (err) {
+    } catch {
       console.warn('Using fallback experiences');
     }
   };
 
   return (
-    <section id="experience" className="py-24 bg-yorha-bg relative">
+    <section id="experience" className="py-24 bg-yorha-bg relative border-t border-yorha-border/60">
       {/* Background ambient lighting */}
       <div className="absolute top-1/3 right-10 w-96 h-96 bg-yorha-accent/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 left-10 w-72 h-72 bg-yorha-gold/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
         
@@ -43,7 +44,7 @@ export default function ExperienceSection({ onPodSpeak }) {
           </p>
         </div>
 
-        {/* Timeline Container */}
+        {/* Full-Width Centered Timeline Container */}
         <div className="relative max-w-5xl mx-auto">
           {/* Vertical central cyber spine line */}
           <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-yorha-accent via-yorha-gold to-yorha-border transform md:-translate-x-1/2" />
