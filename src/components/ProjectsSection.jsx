@@ -2,14 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { projects as defaultProjects } from '../data/portfolioData';
 import { fetchProjects } from '../utils/dataService';
 import ProjectModal from './ProjectModal';
-import { Layers, ArrowUpRight, Star, RefreshCw } from 'lucide-react';
+import { Layers, ArrowUpRight, Star } from 'lucide-react';
 import { sounds } from '../utils/soundEffects';
 
 export default function ProjectsSection({ onPodSpeak }) {
   const [projectsList, setProjectsList] = useState(defaultProjects);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeModalProject, setActiveModalProject] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     loadProjects();
@@ -21,7 +20,7 @@ export default function ProjectsSection({ onPodSpeak }) {
       if (data && data.length > 0) {
         setProjectsList(data);
       }
-    } catch (err) {
+    } catch {
       console.warn('Using default projects data');
     }
   };
@@ -88,7 +87,7 @@ export default function ProjectsSection({ onPodSpeak }) {
           ))}
         </div>
 
-        {/* Projects Grid */}
+        {/* Full-Width 3-Column Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
           {filteredProjects.map((project) => {
             const previewImage = project.images && project.images.length > 0
@@ -163,7 +162,7 @@ export default function ProjectsSection({ onPodSpeak }) {
                       </span>
                     ))}
                     {project.tech?.length > 4 && (
-                      <span className="px-2 py-0.5 rounded-lg bg-yorha-surface text-[11px] font-mono text-gray-500">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-yorha-surface text-[11px] font-mono text-gray-500">
                         +{project.tech.length - 4}
                       </span>
                     )}

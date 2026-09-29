@@ -7,10 +7,12 @@ import ProjectsSection from './components/ProjectsSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import AdminDashboard from './components/admin/AdminDashboard';
+import GlobalRobotStage from './components/3d/GlobalRobotStage';
 import { podReports } from './data/portfolioData';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('hero');
+  const [modelType, setModelType] = useState('rocky_glb');
   const [podMessage, setPodMessage] = useState(podReports[0].text);
   const [showCms, setShowCms] = useState(() => {
     return window.location.pathname.startsWith('/admin') || window.location.hash === '#admin';
@@ -97,17 +99,27 @@ export default function App() {
         onOpenCms={() => setShowCms(true)}
       />
 
+      {/* Full-Viewport Seamless Floating 3D Robot/Pod Companion */}
+      <GlobalRobotStage
+        activeSection={activeSection}
+        onPodSpeak={handlePodSpeak}
+        podMessage={podMessage}
+        modelType={modelType}
+        setModelType={setModelType}
+      />
+
       {/* Main Content Sections */}
       <main className="relative z-10">
         <HeroSection
           onNavigate={handleNavigate}
           onPodSpeak={handlePodSpeak}
           podMessage={podMessage}
+          modelType={modelType}
         />
-        <SkillsSection onPodSpeak={handlePodSpeak} />
-        <ExperienceSection onPodSpeak={handlePodSpeak} />
-        <ProjectsSection onPodSpeak={handlePodSpeak} />
-        <ContactSection onPodSpeak={handlePodSpeak} />
+        <SkillsSection onPodSpeak={handlePodSpeak} podMessage={podMessage} />
+        <ExperienceSection onPodSpeak={handlePodSpeak} podMessage={podMessage} />
+        <ProjectsSection onPodSpeak={handlePodSpeak} podMessage={podMessage} />
+        <ContactSection onPodSpeak={handlePodSpeak} podMessage={podMessage} />
       </main>
 
       {/* Footer */}

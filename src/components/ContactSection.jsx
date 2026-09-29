@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { personalInfo } from '../data/portfolioData';
 import { fetchFeedbacks, insertFeedback, insertContactMessage } from '../utils/dataService';
-import { Mail, Send, MessageCircle, MapPin, CheckCircle, Sparkles, User, MessageSquare } from 'lucide-react';
+import { Mail, Send, MessageCircle, CheckCircle, Sparkles, User } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/soundEffects';
 
@@ -71,7 +71,6 @@ export default function ContactSection({ onPodSpeak }) {
     if (!formData.name || !formData.message) return;
     sounds.playLaser();
 
-    // Asynchronously log to Supabase contact_messages table
     insertContactMessage(formData);
 
     const text = `Halo Dede Rahmat, saya ${formData.name}${formData.phone ? ` (${formData.phone})` : ''}.\n\nPesan:\n${formData.message}`;
@@ -88,7 +87,6 @@ export default function ContactSection({ onPodSpeak }) {
     if (!formData.name || !formData.message) return;
     sounds.playLaser();
 
-    // Asynchronously log to Supabase
     insertContactMessage(formData);
 
     const subject = `Portfolio Inquiry from ${formData.name}`;
@@ -107,7 +105,6 @@ export default function ContactSection({ onPodSpeak }) {
 
     sounds.playPodChirp();
     
-    // Confetti effect
     confetti({
       particleCount: 80,
       spread: 70,
@@ -127,7 +124,6 @@ export default function ContactSection({ onPodSpeak }) {
     setFeedbackInput({ name: '', feedback: '' });
     setSubmittedFeedback(true);
 
-    // Save to Supabase
     await insertFeedback({
       name: newEntry.name,
       role: newEntry.role,
@@ -158,15 +154,15 @@ export default function ContactSection({ onPodSpeak }) {
             Get in Touch & Collaborate
           </h2>
           <p className="text-gray-400 text-sm sm:text-base font-sans">
-            Have a project, role, or collaboration in mind? Direct transmissions are monitored and responded to promptly.
+            Have a project, engineering role, or collaboration in mind? Direct transmissions are monitored and responded to promptly.
           </p>
         </div>
 
+        {/* Balanced 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           
-          {/* LEFT: Contact Channels & Form */}
-          <div className="lg:col-span-7 space-y-8">
-            
+          {/* LEFT: Contact Channels & Direct Form */}
+          <div className="lg:col-span-7 space-y-6">
             {/* Quick Contact Info Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <a
@@ -277,10 +273,9 @@ export default function ContactSection({ onPodSpeak }) {
                 </div>
               </div>
             </div>
-
           </div>
 
-          {/* RIGHT: User Feedback Guestbook */}
+          {/* RIGHT: Visitor Guestbook */}
           <div className="lg:col-span-5 space-y-6">
             <div className="p-6 sm:p-7 rounded-3xl bg-yorha-card border border-yorha-border/80 shadow-2xl space-y-5">
               <div>
