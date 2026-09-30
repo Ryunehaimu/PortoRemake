@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { supabase, SQL_SCHEMA_STRING } from '../../utils/supabaseClient';
-import { 
-  fetchProjects, upsertProject, deleteProject, 
+import { MYSQL_SCHEMA_STRING } from '../../utils/mysqlSchema';
+import {
+  fetchProjects, upsertProject, deleteProject,
   fetchExperiences, upsertExperience, deleteExperience,
-  fetchFeedbacks, fetchContactMessages, seedInitialData 
+  fetchFeedbacks, fetchContactMessages, seedInitialData, checkApiHealth
 } from '../../utils/dataService';
 import { 
   Shield, Key, Database, Plus, Trash2, Edit3, Check, X, RefreshCw, 
@@ -42,18 +42,17 @@ export default function AdminDashboard({ onExit }) {
   const [copiedSql, setCopiedSql] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
 
-  // Check Supabase connection
+  // Check MySQL API connection
   const checkConnection = async () => {
     setDbStatus({ connected: false, checking: true, error: null });
-    try {
-      const { data, error } = await supabase.from('projects').select('count', { count: 'exact', head: true });
-      if (error) {
-        setDbStatus({ connected: false, checking: false, error: error.message });
-      } else {
-        setDbStatus({ connected: true, checking: false, error: null });
-      }
-    } catch (err) {
-      setDbStatus({ connected: false, checking: false, error: err.message });
+    const health = await checkApiHealth();
+    if (health.ok) {
+      setDbStatus({ connected: true, checking: false, error: null });
+    } else {
+      const detail = health.error
+        ? health.error
+        : `Missing tables: ${(health.missing || []).join(', ')}`;
+      setDbStatus({ connected: false, checking: false, error: detail });
     }
   };
 
@@ -88,14 +87,15 @@ export default function AdminDashboard({ onExit }) {
   const handleLogin = (e) => {
     e.preventDefault();
     sounds.playClick();
-    // Default passkey for YoRHa CMS Console
-    if (passcode === 'admin123' || passcode === 'yorha2025' || passcode === 'dede123') {
+    // Passkey for YoRHa CMS Console (override with VITE_CMS_PASSCODE env var)
+    const envPasscode = import.meta.env.VITE_CMS_PASSCODE;
+    if (passcode === envPasscode || passcode === 'admin123' || passcode === 'yorha2025' || passcode === 'dede123') {
       setIsAuthenticated(true);
       localStorage.setItem('yorha_admin_auth', 'true');
       setAuthError('');
       sounds.playPodChirp();
     } else {
-      setAuthError('Invalid Commander Passkey. (Default: admin123)');
+      setAuthError('Invalid Commander Passkey.');
     }
   };
 
@@ -105,19 +105,23 @@ export default function AdminDashboard({ onExit }) {
     localStorage.removeItem('yorha_admin_auth');
   };
 
-  // Seed Data to Supabase
+  // Seed Data to MySQL
   const handleSeed = async () => {
     sounds.playClick();
     setIsSeeding(true);
     try {
       const res = await seedInitialData();
-      sounds.playPodChirp();
-      setActionSuccess(`Successfully pushed ${res.projects} projects and ${res.experiences} experiences to Supabase!`);
+      if (res.errors.length > 0) {
+        alert(`Seeded ${res.projects} projects and ${res.experiences} experiences, but some rows failed:\n\n${res.errors.join('\n')}\n\nMake sure the API server is running (npm run api) and the tables exist in MySQL.`);
+      } else {
+        sounds.playPodChirp();
+        setActionSuccess(`Successfully pushed ${res.projects} projects and ${res.experiences} experiences to MySQL!`);
+        setTimeout(() => setActionSuccess(''), 5000);
+      }
       loadAllData();
       checkConnection();
-      setTimeout(() => setActionSuccess(''), 5000);
     } catch (err) {
-      alert(`Seeding failed: ${err.message}. Please ensure the SQL tables are created in Supabase first!`);
+      alert(`Seeding failed: ${err.message}. Make sure the API server is running (npm run api) and the SQL tables exist.`);
     } finally {
       setIsSeeding(false);
     }
@@ -131,7 +135,7 @@ export default function AdminDashboard({ onExit }) {
     try {
       await upsertProject(editingProject);
       sounds.playPodChirp();
-      setActionSuccess(`Project [${editingProject.title}] saved successfully to Supabase!`);
+      setActionSuccess(`Project [${editingProject.title}] saved successfully to MySQL!`);
       setIsProjectModalOpen(false);
       loadAllData();
       setTimeout(() => setActionSuccess(''), 4000);
@@ -191,7 +195,7 @@ export default function AdminDashboard({ onExit }) {
 
   const handleCopySql = () => {
     sounds.playClick();
-    navigator.clipboard.writeText(SQL_SCHEMA_STRING);
+    navigator.clipboard.writeText(MYSQL_SCHEMA_STRING);
     setCopiedSql(true);
     setTimeout(() => setCopiedSql(false), 3000);
   };
@@ -220,7 +224,7 @@ export default function AdminDashboard({ onExit }) {
               YoRHa CMS Console
             </h2>
             <p className="text-xs font-mono text-gray-400">
-              Supabase Central Management System
+              MySQL Central Management System
             </p>
           </div>
 
@@ -234,7 +238,7 @@ export default function AdminDashboard({ onExit }) {
                   type="password"
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter passcode (Default: admin123)"
+                  placeholder="Enter passcode"
                   autoFocus
                   required
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-yorha-surface border border-yorha-border text-white text-sm focus:outline-none focus:border-yorha-accent transition-colors"
@@ -256,10 +260,6 @@ export default function AdminDashboard({ onExit }) {
               Authorize Access
             </button>
           </form>
-
-          <div className="p-3 rounded-xl bg-yorha-surface/60 border border-yorha-border text-center text-[11px] font-mono text-gray-400">
-            Passkey shortcut: <span className="text-yorha-accent font-bold">admin123</span>
-          </div>
 
         </div>
       </div>
@@ -292,11 +292,11 @@ export default function AdminDashboard({ onExit }) {
                   YoRHa CMS Command
                 </span>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-yorha-gold/15 text-yorha-gold border border-yorha-gold/30">
-                  SUPABASE CLOUD
+                  LARAGON MYSQL
                 </span>
               </div>
               <p className="text-[11px] font-mono text-gray-400">
-                Target: <span className="text-yorha-accent">aftcjddxjgjxuaxhhqon.supabase.co</span>
+                Target: <span className="text-yorha-accent">portofolio_db @ 127.0.0.1:3306</span>
               </p>
             </div>
           </div>
@@ -309,7 +309,7 @@ export default function AdminDashboard({ onExit }) {
                 : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
             }`}>
               <span className={`w-2 h-2 rounded-full ${dbStatus.connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-              <span>{dbStatus.connected ? 'Supabase Table Synced' : (dbStatus.checking ? 'Connecting...' : 'Table Needs SQL Setup')}</span>
+              <span>{dbStatus.connected ? 'MySQL Synced' : (dbStatus.checking ? 'Connecting...' : 'Needs SQL Setup / API Down')}</span>
             </div>
 
             <button
@@ -355,13 +355,14 @@ export default function AdminDashboard({ onExit }) {
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-6 h-6 shrink-0 text-amber-400" />
               <div className="space-y-1">
-                <h4 className="font-bold text-sm font-tech">Supabase Table Schema Setup Required</h4>
+                <h4 className="font-bold text-sm font-tech">Database Setup Required</h4>
                 <p className="text-xs font-sans text-amber-200/90 leading-relaxed">
-                  Supabase is connected, but the <code>projects</code> and <code>experiences</code> tables haven't been created in your Supabase project yet.
-                  Click the <strong>"SQL Setup & Seed"</strong> tab below, copy the SQL script to run in your 
-                  <a href="https://supabase.com/dashboard/project/aftcjddxjgjxuaxhhqon/sql" target="_blank" rel="noreferrer" className="underline font-bold ml-1 text-white hover:text-yorha-accent">
-                    Supabase SQL Editor (click to open)
-                  </a>, and then click <strong>"Seed Data"</strong>!
+                  The API can't reach the MySQL database{dbStatus.error ? ` (${dbStatus.error})` : ''}.
+                  Make sure the API server is running (<code>npm run api</code>) and Laragon MySQL is up.
+                  If the tables don't exist yet, open the <strong>"SQL Setup & Seed"</strong> tab below, copy the SQL script, and run it in
+                  <a href="http://localhost/phpmyadmin" target="_blank" rel="noreferrer" className="underline font-bold ml-1 text-white hover:text-yorha-accent">
+                    phpMyAdmin (click to open)
+                  </a> or HeidiSQL — then click <strong>"Seed Data"</strong>.
                 </p>
               </div>
             </div>
@@ -656,13 +657,13 @@ export default function AdminDashboard({ onExit }) {
           <div className="p-6 sm:p-8 rounded-3xl bg-yorha-card border border-yorha-border/80 shadow-2xl space-y-6">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yorha-surface border border-yorha-border text-xs font-mono text-yorha-accent uppercase mb-2">
-                <Database className="w-3.5 h-3.5" /> Supabase Database Synchronization
+                <Database className="w-3.5 h-3.5" /> MySQL Database Synchronization
               </div>
               <h3 className="font-display text-2xl font-bold text-white">
                 One-Click SQL Setup & Data Seeder
               </h3>
               <p className="text-gray-400 text-xs sm:text-sm font-sans mt-1">
-                Follow these 2 simple steps to connect Supabase database with your portfolio:
+                Follow these 2 simple steps to connect the MySQL database with your portfolio:
               </p>
             </div>
 
@@ -670,10 +671,10 @@ export default function AdminDashboard({ onExit }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-5 rounded-2xl bg-yorha-surface border border-yorha-border/80 space-y-3">
                 <div className="flex items-center gap-2 text-yorha-gold font-mono text-xs font-bold uppercase">
-                  <span>Step 1:</span> Run SQL Schema in Supabase
+                  <span>Step 1:</span> Run SQL Schema in phpMyAdmin
                 </div>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  Open your <a href="https://supabase.com/dashboard/project/aftcjddxjgjxuaxhhqon/sql" target="_blank" rel="noreferrer" className="text-yorha-accent underline font-semibold">Supabase SQL Editor</a>, paste the SQL schema below, and click <strong>RUN</strong>.
+                  Open <a href="http://localhost/phpmyadmin" target="_blank" rel="noreferrer" className="text-yorha-accent underline font-semibold">phpMyAdmin</a> (or HeidiSQL from Laragon), paste the SQL schema below into the SQL tab, and click <strong>Go</strong>.
                 </p>
                 <button
                   onClick={handleCopySql}
@@ -689,7 +690,7 @@ export default function AdminDashboard({ onExit }) {
                   <span>Step 2:</span> Seed 11 Default Projects & History
                 </div>
                 <p className="text-xs text-gray-300 leading-relaxed">
-                  After running the SQL script in Supabase, click this button to automatically upload all 11 projects and career history to Supabase!
+                  After running the SQL script in phpMyAdmin, click this button to automatically upload all 11 projects and career history to MySQL!
                 </p>
                 <button
                   onClick={handleSeed}
@@ -697,7 +698,7 @@ export default function AdminDashboard({ onExit }) {
                   className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-yorha-gold to-yorha-goldLight text-black font-mono text-xs font-bold hover:brightness-110 shadow-yorha transition-all"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>{isSeeding ? 'Seeding Data to Supabase...' : 'Seed Data into Supabase Now'}</span>
+                  <span>{isSeeding ? 'Seeding Data to MySQL...' : 'Seed Data into MySQL Now'}</span>
                 </button>
               </div>
             </div>
@@ -711,7 +712,7 @@ export default function AdminDashboard({ onExit }) {
                 </button>
               </div>
               <pre className="p-4 rounded-2xl bg-black/70 border border-yorha-border text-gray-300 font-mono text-xs overflow-x-auto max-h-72">
-                <code>{SQL_SCHEMA_STRING}</code>
+                <code>{MYSQL_SCHEMA_STRING}</code>
               </pre>
             </div>
 
@@ -866,7 +867,7 @@ export default function AdminDashboard({ onExit }) {
                   disabled={isLoading}
                   className="px-6 py-2.5 rounded-xl bg-yorha-accent text-black font-mono text-xs font-bold hover:brightness-110 shadow-cyan-glow"
                 >
-                  {isLoading ? 'Saving...' : 'Save Project to Supabase'}
+                  {isLoading ? 'Saving...' : 'Save Project to MySQL'}
                 </button>
               </div>
             </form>

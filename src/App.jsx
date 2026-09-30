@@ -82,7 +82,10 @@ export default function App() {
     return (
       <div className="min-h-screen bg-yorha-bg text-yorha-text font-sans">
         <div className="fixed inset-0 scanline-overlay z-50 pointer-events-none opacity-30" />
-        <AdminDashboard onExit={() => setShowCms(false)} />
+        <AdminDashboard onExit={() => {
+          window.history.replaceState(null, '', '/');
+          setShowCms(false);
+        }} />
       </div>
     );
   }
@@ -96,7 +99,6 @@ export default function App() {
       <Navbar
         activeSection={activeSection}
         onNavigate={handleNavigate}
-        onOpenCms={() => setShowCms(true)}
       />
 
       {/* Full-Viewport Seamless Floating 3D Robot/Pod Companion */}

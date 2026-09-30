@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Bot, FileText, Menu, X, Shield, ExternalLink, SlidersHorizontal, Settings } from 'lucide-react';
+import { Bot, FileText, Menu, X } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './Icons';
 import { personalInfo } from '../data/portfolioData';
 import { sounds } from '../utils/soundEffects';
 
-export default function Navbar({ activeSection, onNavigate, onOpenCms }) {
+export default function Navbar({ activeSection, onNavigate }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -89,20 +89,6 @@ export default function Navbar({ activeSection, onNavigate, onOpenCms }) {
 
         {/* Action Buttons */}
         <div className="hidden lg:flex items-center gap-3">
-          {/* CMS Button */}
-          <button
-            onClick={() => {
-              sounds.playClick();
-              if (onOpenCms) onOpenCms();
-            }}
-            onMouseEnter={() => sounds.playHover()}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-yorha-surface/80 hover:bg-yorha-surface border border-yorha-border hover:border-yorha-accent/60 text-gray-300 hover:text-yorha-accent font-mono text-xs font-semibold transition-all"
-            title="Open Supabase CMS Dashboard"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>CMS</span>
-          </button>
-
           <a
             href={personalInfo.socials.github}
             target="_blank"
@@ -140,15 +126,6 @@ export default function Navbar({ activeSection, onNavigate, onOpenCms }) {
 
         {/* Mobile Hamburger Toggle */}
         <div className="md:hidden flex items-center gap-2">
-          <button
-            onClick={() => {
-              sounds.playClick();
-              if (onOpenCms) onOpenCms();
-            }}
-            className="p-2 rounded-xl bg-yorha-surface border border-yorha-border text-yorha-accent text-xs font-mono"
-          >
-            CMS
-          </button>
           <button
             onClick={() => {
               sounds.playClick();

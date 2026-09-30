@@ -5,8 +5,10 @@ class SoundManager {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.pendingVoice = null;
     this.cachedVoices = [];
     this.initVoices();
+    this.armUnlockListener();
   }
 
   init() {
@@ -19,6 +21,28 @@ class SoundManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  // Web Audio is gated behind a user gesture. Keep a listener armed so a
+  // voice queued while the context is suspended plays on first interaction.
+  armUnlockListener() {
+    if (typeof window === 'undefined' || this.unlockArmed) return;
+    this.unlockArmed = true;
+    const unlock = () => {
+      this.init();
+      if (!this.ctx) return;
+      this.ctx.resume()
+        .then(() => {
+          if (this.pendingVoice && !this.muted) {
+            const phrase = this.pendingVoice;
+            this.pendingVoice = null;
+            this.playRockyVoice(phrase);
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
   }
 
   initVoices() {
@@ -220,15 +244,26 @@ class SoundManager {
   }
 
   /**
-   * Rocky (Project Hail Mary - Eridian Alien Pipe Organ / Flute Chords & Voice Synthesizer)
-   * Recreates the authentic harmonic pipe-organ musical alien chords from the Project Hail Mary audiobook,
-   * synthesized with zero transient clicks, warm resonant filtering, subtle alien acoustic space, and synchronized speech.
+   * Rocky (Project Hail Mary - Eridian Alien Pipe Organ Chords)
+   * Rocky "speaks" in harmonic pipe-organ chords — this synthesizes them with
+   * zero transient clicks, resonant filtering and a cabin-ambience delay —
+   * layered with a warm melodic voice line riding on top, like the audiobook.
+   * If the browser's autoplay policy has the context suspended, the phrase is
+   * queued and played on the user's first interaction.
    */
   playRockyVoice(phraseText = "Amaze! Fist my bump! Question?") {
     if (this.muted) return;
     try {
       this.init();
       if (!this.ctx) return;
+
+      // Autoplay policy: before the first user gesture the context stays
+      // suspended — queue the phrase so it plays on the next interaction
+      // instead of being silently swallowed.
+      if (this.ctx.state === 'suspended') {
+        this.pendingVoice = phraseText;
+        return;
+      }
 
       const now = this.ctx.currentTime;
 
@@ -295,19 +330,40 @@ class SoundManager {
           { freqs: [783.99, 1046.50, 1318.51], time: 0.50, dur: 0.28, glide: false },
         ];
       } else {
-        // Default harmonious pentatonic chords tailored to text length
-        const baseChords = [
-          [523.25, 659.25, 783.99], // C5, E5, G5
-          [587.33, 739.99, 880.00], // D5, F#5, A5
-          [659.25, 830.61, 987.77], // E5, G#5, B5
-          [783.99, 1046.50, 1318.51] // G5, C6, E6
-        ];
-        const isQuestion = phraseText.includes('?');
-        chordSequence = [
-          { freqs: baseChords[0], time: 0, dur: 0.18, glide: false },
-          { freqs: baseChords[1], time: 0.20, dur: 0.18, glide: false },
-          { freqs: baseChords[3], time: 0.40, dur: 0.30, glide: isQuestion },
-        ];
+        // Generic Eridian cadence — clauses become chords stepping up a warm
+        // pentatonic scale; "?" glides the last chord up, "!" stacks an octave
+        const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const clauses = phraseText
+          .split(/[!?.,;\n]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 4);
+
+        let cursor = 0;
+        const wordGroups = clauses.length ? clauses : [phraseText];
+        wordGroups.forEach((clause) => {
+          const words = clause.split(/\s+/).filter(Boolean).length;
+          const n = Math.min(2, Math.max(1, Math.ceil(words / 2)));
+          for (let i = 0; i < n && chordSequence.length < 6; i++) {
+            const deg = (chordSequence.length * 2) % 5;
+            chordSequence.push({
+              freqs: [scale[deg], scale[deg + 2], scale[deg + 4] ?? scale[deg] * 2],
+              time: cursor * 0.2,
+              dur: 0.18,
+              glide: false,
+            });
+            cursor++;
+          }
+          cursor += 0.5; // breath between clauses
+        });
+
+        if (chordSequence.length === 0) {
+          chordSequence.push({ freqs: [523.25, 659.25, 783.99], time: 0, dur: 0.3, glide: false });
+        }
+        const last = chordSequence[chordSequence.length - 1];
+        last.dur = 0.32;
+        if (phraseText.includes('?')) last.glide = true;
+        else if (phraseText.includes('!')) last.freqs = [...last.freqs, last.freqs[0] * 2];
       }
 
       // 3. Synthesize Eridian Multi-Harmonic Chords with Smooth ADSR Envelopes
@@ -324,49 +380,49 @@ class SoundManager {
         lfo.start(stepTime);
         lfo.stop(endTime + 0.05);
 
-        freqs.forEach((freq, idx) => {
-          // Fundamental Sine (warm flute/pipe base)
-          const oscSine = this.ctx.createOscillator();
-          oscSine.type = 'sine';
-          oscSine.frequency.setValueAtTime(freq, stepTime);
-          lfoGain.connect(oscSine.frequency);
+        freqs.forEach((freq) => {
+          // Pipe-organ voice stack per note: fundamental + octave + quint
+          // mutation stop + warm detuned triangle body
+          const voices = [
+            { type: 'sine', ratio: 1.0, detune: 1.0, amp: 1.0 },
+            { type: 'sine', ratio: 2.0, detune: 1.0, amp: 0.35 },
+            { type: 'sine', ratio: 1.5, detune: 1.0, amp: 0.22 },
+            { type: 'triangle', ratio: 1.0, detune: 1.0018, amp: 0.5 },
+          ];
 
-          // Harmonic Triangle with slight warm detune (+3 cents) for acoustic body
-          const oscTri = this.ctx.createOscillator();
-          oscTri.type = 'triangle';
-          oscTri.frequency.setValueAtTime(freq * 1.0018, stepTime);
-          lfoGain.connect(oscTri.frequency);
+          voices.forEach(({ type, ratio, detune, amp }) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq * ratio * detune, stepTime);
+            lfoGain.connect(osc.frequency);
 
-          if (glide) {
-            oscSine.frequency.exponentialRampToValueAtTime(freq * 1.12, endTime);
-            oscTri.frequency.exponentialRampToValueAtTime(freq * 1.12 * 1.0018, endTime);
-          }
+            if (glide) {
+              osc.frequency.exponentialRampToValueAtTime(freq * ratio * detune * 1.12, endTime);
+            }
 
-          // Anti-Click ADSR Gain Envelope
-          const gainNode = this.ctx.createGain();
-          const targetAmp = 0.028 / Math.sqrt(freqs.length); // Balanced volume per voice
-          
-          gainNode.gain.setValueAtTime(0.0001, stepTime);
-          gainNode.gain.linearRampToValueAtTime(targetAmp, stepTime + 0.020); // 20ms attack
-          gainNode.gain.exponentialRampToValueAtTime(targetAmp * 0.72, stepTime + 0.080); // Decay to sustain
-          gainNode.gain.exponentialRampToValueAtTime(0.0001, endTime); // Smooth release
+            // Anti-Click ADSR Gain Envelope
+            const gainNode = this.ctx.createGain();
+            const targetAmp = (0.028 / Math.sqrt(freqs.length)) * amp;
 
-          oscSine.connect(gainNode);
-          oscTri.connect(gainNode);
-          gainNode.connect(masterFilter);
+            gainNode.gain.setValueAtTime(0.0001, stepTime);
+            gainNode.gain.linearRampToValueAtTime(targetAmp, stepTime + 0.020); // 20ms attack
+            gainNode.gain.exponentialRampToValueAtTime(targetAmp * 0.72, stepTime + 0.080); // Decay to sustain
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, endTime); // Smooth release
 
-          oscSine.start(stepTime);
-          oscTri.start(stepTime);
-          oscSine.stop(endTime);
-          oscTri.stop(endTime);
+            osc.connect(gainNode);
+            gainNode.connect(masterFilter);
+
+            osc.start(stepTime);
+            osc.stop(endTime);
+          });
         });
       });
 
-      // 4. Synchronized Natural Speech Synthesis (Ray Porter's Rocky Cadence)
+      // 4. Rocky's spoken line — warm melodic voice riding over the chords,
+      //    like Ray Porter's narration in the audiobook
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        
-        // Clean speech text while preserving commas and exclamation pauses
+
         const cleanText = phraseText.replace(/[^\w\s!?,.'-]/g, '').trim();
         if (cleanText) {
           const utter = new SpeechSynthesisUtterance(cleanText);
@@ -375,13 +431,11 @@ class SoundManager {
             utter.voice = bestVoice;
             utter.lang = bestVoice.lang || 'en-US';
           }
-          
-          // Tuned for warm, friendly, melodic Rocky persona
-          utter.rate = 1.04;
-          utter.pitch = 1.20; // Charming, higher-pitched alien cadence (natural, not distorted)
-          utter.volume = 0.75; // Perfectly sits in the mix alongside the synth chords
 
-          // Speak after a micro delay (30ms) to let the opening chord resonate naturally
+          utter.rate = 1.04;
+          utter.pitch = 1.20; // warm, higher-pitched alien cadence
+          utter.volume = 0.75; // sits in the mix alongside the chords
+
           setTimeout(() => {
             if (!this.muted && 'speechSynthesis' in window) {
               window.speechSynthesis.speak(utter);

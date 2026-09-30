@@ -37,6 +37,7 @@ export default function ContactSection({ onPodSpeak }) {
   });
 
   const [submittedFeedback, setSubmittedFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
 
   useEffect(() => {
     loadFeedbackData();
@@ -71,14 +72,16 @@ export default function ContactSection({ onPodSpeak }) {
     if (!formData.name || !formData.message) return;
     sounds.playLaser();
 
-    insertContactMessage(formData);
+    insertContactMessage(formData).catch((err) => {
+      console.warn('Contact message not saved to database:', err);
+    });
 
     const text = `Halo Dede Rahmat, saya ${formData.name}${formData.phone ? ` (${formData.phone})` : ''}.\n\nPesan:\n${formData.message}`;
     const url = `https://wa.me/6289518368265?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
 
     if (onPodSpeak) {
-      onPodSpeak("Transmission dispatched via WhatsApp protocol and archived to Supabase telemetry.");
+      onPodSpeak("Transmission dispatched via WhatsApp protocol and archived to database telemetry.");
     }
   };
 
@@ -87,7 +90,9 @@ export default function ContactSection({ onPodSpeak }) {
     if (!formData.name || !formData.message) return;
     sounds.playLaser();
 
-    insertContactMessage(formData);
+    insertContactMessage(formData).catch((err) => {
+      console.warn('Contact message not saved to database:', err);
+    });
 
     const subject = `Portfolio Inquiry from ${formData.name}`;
     const body = `Name: ${formData.name}\nPhone: ${formData.phone}\n\nMessage:\n${formData.message}`;
@@ -103,15 +108,6 @@ export default function ContactSection({ onPodSpeak }) {
     e.preventDefault();
     if (!feedbackInput.name.trim() || !feedbackInput.feedback.trim()) return;
 
-    sounds.playPodChirp();
-    
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.8 },
-      colors: ['#00f0ff', '#c5a059', '#00ffc2']
-    });
-
     const newEntry = {
       id: Date.now(),
       name: feedbackInput.name,
@@ -120,18 +116,35 @@ export default function ContactSection({ onPodSpeak }) {
       date: "Just Now"
     };
 
-    setFeedbacks([newEntry, ...feedbacks]);
-    setFeedbackInput({ name: '', feedback: '' });
-    setSubmittedFeedback(true);
+    try {
+      await insertFeedback({
+        name: newEntry.name,
+        role: newEntry.role,
+        message: newEntry.message
+      });
+    } catch (err) {
+      console.warn('Feedback not saved to database:', err);
+      setFeedbackError('Feedback could not be saved to the database. Please try again later.');
+      setTimeout(() => setFeedbackError(''), 5000);
+      return;
+    }
 
-    await insertFeedback({
-      name: newEntry.name,
-      role: newEntry.role,
-      message: newEntry.message
+    sounds.playPodChirp();
+
+    confetti({
+      particleCount: 80,
+      spread: 70,
+      origin: { y: 0.8 },
+      colors: ['#00f0ff', '#c5a059', '#00ffc2']
     });
 
+    setFeedbacks([newEntry, ...feedbacks]);
+    setFeedbackInput({ name: '', feedback: '' });
+    setFeedbackError('');
+    setSubmittedFeedback(true);
+
     if (onPodSpeak) {
-      onPodSpeak(`Feedback transmission from [${newEntry.name}] received and archived to Supabase database.`);
+      onPodSpeak(`Feedback transmission from [${newEntry.name}] received and archived to MySQL database.`);
     }
 
     setTimeout(() => setSubmittedFeedback(false), 4000);
@@ -280,7 +293,7 @@ export default function ContactSection({ onPodSpeak }) {
             <div className="p-6 sm:p-7 rounded-3xl bg-yorha-card border border-yorha-border/80 shadow-2xl space-y-5">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-yorha-surface text-[11px] font-mono text-yorha-gold border border-yorha-border mb-2">
-                  <Sparkles className="w-3 h-3" /> Live Supabase Feedback
+                  <Sparkles className="w-3 h-3" /> Live Guestbook Feed
                 </div>
                 <h3 className="font-display text-xl font-bold text-white">
                   Visitor Guestbook
@@ -321,7 +334,14 @@ export default function ContactSection({ onPodSpeak }) {
               {submittedFeedback && (
                 <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-xs flex items-center gap-2 animate-fadeIn">
                   <CheckCircle className="w-4 h-4 shrink-0" />
-                  <span>Feedback recorded into active terminal memory & Supabase!</span>
+                  <span>Feedback recorded into active terminal memory & database!</span>
+                </div>
+              )}
+
+              {/* Error notification */}
+              {feedbackError && (
+                <div className="p-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-mono text-xs animate-fadeIn">
+                  {feedbackError}
                 </div>
               )}
 
