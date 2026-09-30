@@ -16,7 +16,7 @@ const config = {
   port: Number(process.env.DB_PORT || 3306),
   database: process.env.DB_NAME || 'portofolio_db',
   user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASS || '',
+  password: process.env.DB_PASS || process.env.DB_PASSWORD || '',
 };
 
 const resources = {
@@ -131,7 +131,14 @@ app.delete('/api/:resource/:id', async (req, res) => {
   }
 });
 
-const port = Number(process.env.API_PORT || 8000);
-app.listen(port, '127.0.0.1', () => {
-  console.log(`Portfolio CMS API listening on http://127.0.0.1:${port} (db: ${config.database}@${config.host}:${config.port})`);
+// In production (Hostinger Node.js) serve the built frontend too.
+const distDir = new URL('../dist', import.meta.url).pathname;
+app.use(express.static(distDir));
+app.get(/^\/(?!api\/).*/, (_req, res) => {
+  res.sendFile(distDir + '/index.html');
+});
+
+const port = Number(process.env.PORT || process.env.API_PORT || 8000);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Portfolio CMS API listening on port ${port} (db: ${config.database}@${config.host}:${config.port})`);
 });
