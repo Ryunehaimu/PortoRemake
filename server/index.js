@@ -55,13 +55,9 @@ const pool = mysql.createPool({ ...config, waitForConnections: true, connectionL
 const app = express();
 app.use(express.json({ limit: '2mb' }));
 
-app.get('/', (_req, res) => {
-  res.json({
-    ok: true,
-    message: 'Portfolio CMS API — the website runs on http://localhost:5173',
-    endpoints: ['/api/health', '/api/projects', '/api/experiences', '/api/feedbacks', '/api/contact_messages'],
-  });
-});
+// In production (Hostinger Node.js) serve the built frontend too.
+const distDir = new URL('../dist', import.meta.url).pathname;
+app.use(express.static(distDir));
 
 app.get('/api/health', async (_req, res) => {
   try {
@@ -131,9 +127,6 @@ app.delete('/api/:resource/:id', async (req, res) => {
   }
 });
 
-// In production (Hostinger Node.js) serve the built frontend too.
-const distDir = new URL('../dist', import.meta.url).pathname;
-app.use(express.static(distDir));
 app.get(/^\/(?!api\/).*/, (_req, res) => {
   res.sendFile(distDir + '/index.html');
 });
