@@ -235,6 +235,38 @@ export default function GlobalRobotStage({
       dragRef.current.isDragging = false;
     };
 
+    // Touch equivalents for mobile (mousemove/mousedown never fire on touch devices)
+    const handleTouchStart = (e) => {
+      if (e.target.closest('button, a, input, textarea, label, [role="button"]')) return;
+      const t = e.touches[0];
+      dragRef.current.isDragging = true;
+      dragRef.current.hasMoved = false;
+      dragRef.current.startX = t.clientX;
+      dragRef.current.startY = t.clientY;
+    };
+
+    const handleTouchMove = (e) => {
+      const t = e.touches[0];
+      mouseRef.current.targetX = (t.clientX / window.innerWidth) * 2 - 1;
+      mouseRef.current.targetY = -(t.clientY / window.innerHeight) * 2 + 1;
+
+      if (dragRef.current.isDragging) {
+        const deltaX = t.clientX - dragRef.current.startX;
+        const deltaY = t.clientY - dragRef.current.startY;
+        if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) {
+          dragRef.current.hasMoved = true;
+        }
+        dragRef.current.targetRotY += deltaX * 0.008;
+        dragRef.current.targetRotX += deltaY * 0.008;
+        dragRef.current.startX = t.clientX;
+        dragRef.current.startY = t.clientY;
+      }
+    };
+
+    const handleTouchEnd = () => {
+      dragRef.current.isDragging = false;
+    };
+
     // Scroll Listener
     const handleScroll = () => {
       const scrollY = window.scrollY;
@@ -256,6 +288,9 @@ export default function GlobalRobotStage({
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd);
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize);
 
@@ -395,6 +430,9 @@ export default function GlobalRobotStage({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
@@ -840,7 +878,7 @@ export default function GlobalRobotStage({
           <button
             type="button"
             onClick={handleFloatingClick}
-            className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yorha-card/95 border border-yorha-border text-xs font-mono text-yorha-accent shadow-2xl hover:border-yorha-accent cursor-pointer transition-all hover:scale-105"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yorha-card/95 border border-yorha-border text-xs font-mono text-yorha-accent shadow-2xl hover:border-yorha-accent cursor-pointer transition-all hover:scale-105"
           >
             <Sparkles className="w-3.5 h-3.5 text-yorha-gold animate-spin" />
             <span>
