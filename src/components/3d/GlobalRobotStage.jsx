@@ -334,8 +334,8 @@ export default function GlobalRobotStage({
         targetX = -2.6;
         targetYBase = 4.0;
         targetScale = 0.0;
-      } else if (isAtHeroTop) {
-        // DOCKED IN HERO BOX
+      } else if (isAtHeroTop || window.innerWidth < 1024) {
+        // DOCKED IN HERO BOX (mobile: stay glued to the dock so it scrolls away with the box)
         const dockPos = getHeroDockWorldPos();
         targetX = dockPos.x;
         targetYBase = dockPos.y;
